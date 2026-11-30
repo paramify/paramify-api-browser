@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Paramify REST API Documentation",
-    "version": "0.15.0",
+    "version": "0.17.0",
     "description": "This is the REST API documentation for the Paramify application."
   },
   "servers": [
@@ -241,7 +241,7 @@
         ],
         "operationId": "getIssues",
         "summary": "Get issues within a project filterable by query parameters.",
-        "description": "Gets all issues within the project specified by the query parameter `projectId`, and optionally filtered by various parameters.\n\n**Basic Filtering:**\n- **Multiple IDs**: Pass several `id` values to retrieve multiple issues at once\n- **POAM IDs**: Pass several `poamId` values to retrieve multiple issues (requires `projectId`)\n\n**Content Filtering:**\n- **`deviationType`**: Retrieve issues containing deviations of the specified type\n- **`title`**: Retrieve issues whose title contains the provided string (case-insensitive)\n- **`kev`**: Retrieve issues containing CVE IDs present in the Known Exploited Vulnerabilities (KEV) catalog\n- **`cveId`**: Retrieve issues containing the specified CVE identifier (OR logic for multiple CVE IDs)\n- **`asset`**: Retrieve issues with at least one of the provided asset names (case-sensitive, exact match)\n- **`internetReachableVulnerability`**: Filter issues by whether they represent an internet-reachable vulnerability\n- **`likelyExploitableVulnerability`**: Filter issues by whether they represent a likely-exploitable vulnerability\n- **`painRating`**: Retrieve issues with any of the specified PAIN ratings, using `NOT_SET` for issues without one (OR logic for multiple PAIN ratings)\n- **`status`**: Retrieve issues with any of the specified statuses: `OPEN`, `ACCEPTED` or `CLOSED` (OR logic for multiple statuses)\n- **`vdrAcceptedVulnerability`**: Filter issues by whether they are a VDR: Accepted Vulnerability, meaning the issue is `ACCEPTED` only through approved `ACCEPTED_VULNERABILITY` deviations (boolean)\n\n**Date Range Filtering:**\n\nDate ranges are inclusive. You may provide one side of the date range to get an unbounded range. Date format for all filters: YYYY-MM-DD (e.g., \"2024-01-01\")\n- **Effective Date**: Use `effectiveDateStart` and `effectiveDateEnd` (filters the `createdAt` field returned by the API)\n- **Due Date**: Use `dueDateStart` and `dueDateEnd`\n- **Status Date**: Use `statusDateStart` and `statusDateEnd`\n- **Evaluation Date**: Use `evaluationDateStart` and `evaluationDateEnd`",
+        "description": "Gets a page of issues within the project specified by the query parameter `projectId`, optionally filtered by various parameters.\n\n**Basic Filtering:**\n- **Multiple IDs**: Pass several `id` values to retrieve multiple issues at once\n- **POAM IDs**: Pass several `poamId` values to retrieve multiple issues (requires `projectId`)\n\n**Content Filtering:**\n- **`deviationType`**: Retrieve issues containing deviations of the specified type\n- **`title`**: Retrieve issues whose title contains the provided string (case-insensitive)\n- **`kev`**: Retrieve issues containing CVE IDs present in the Known Exploited Vulnerabilities (KEV) catalog\n- **`cveId`**: Retrieve issues containing the specified CVE identifier (OR logic for multiple CVE IDs)\n- **`asset`**: Retrieve issues with at least one of the provided asset names (case-sensitive, exact match)\n- **`internetReachableVulnerability`**: Filter issues by whether they represent an internet-reachable vulnerability\n- **`likelyExploitableVulnerability`**: Filter issues by whether they represent a likely-exploitable vulnerability\n- **`painRating`**: Retrieve issues with any of the specified PAIN ratings, using `NOT_SET` for issues without one (OR logic for multiple PAIN ratings)\n- **`status`**: Retrieve issues with any of the specified statuses: `OPEN`, `ACCEPTED`, `CLOSED` or `ALL` (OR logic for multiple statuses). `ALL` returns issues in every status. The default is `OPEN`: if you do not send `status`, the list returns only `OPEN` issues.\n- **`vdrAcceptedVulnerability`**: Filter issues by whether they are a VDR: Accepted Vulnerability, meaning the issue is `ACCEPTED` only through approved `ACCEPTED_VULNERABILITY` deviations (boolean). If this value is `true` and you do not send `status`, the list does not use the `OPEN` default. It returns only VDR: Accepted Vulnerability issues.\n\n**Status default:** to find `ACCEPTED` or `CLOSED` issues by `id` or `poamId`, or with other filters, send `status` with those values or with `ALL`.\n\n**Date Range Filtering:**\n\nDate ranges are inclusive. You may provide one side of the date range to get an unbounded range. Date format for all filters: YYYY-MM-DD (e.g., \"2024-01-01\")\n- **Effective Date**: Use `effectiveDateStart` and `effectiveDateEnd` (filters the `createdAt` field returned by the API)\n- **Due Date**: Use `dueDateStart` and `dueDateEnd`\n- **Status Date**: Use `statusDateStart` and `statusDateEnd`\n- **Evaluation Date**: Use `evaluationDateStart` and `evaluationDateEnd`\n\n**Pagination:**\n- This endpoint returns one page of issues for each request. Use `limit` to set the number of issues on a page.\n- If `pagination.hasMore` is true, send `pagination.nextCursor` as `cursor` to get the next page. Do not change the other query parameters.\n- If you do not send `cursor`, the endpoint returns the first page.",
         "parameters": [
           {
             "in": "query",
@@ -416,16 +416,16 @@
             "schema": {
               "$ref": "#/components/schemas/issueStatuses"
             },
-            "description": "An issue status. Can be passed multiple times to filter by multiple statuses (OR logic)."
+            "description": "An issue status: OPEN, ACCEPTED, CLOSED or ALL. Send it more than once to filter by more than one status (OR logic). ALL returns issues in every status. If you do not send a status, the list returns only OPEN issues. If you send vdrAcceptedVulnerability=true and do not send a status, the list does not use the OPEN default."
           },
           {
             "in": "query",
             "name": "vdrAcceptedVulnerability",
             "schema": {
-              "description": "Filter issues by whether they are a VDR: Accepted Vulnerability. An issue is one when it is ACCEPTED only through approved ACCEPTED_VULNERABILITY deviations.",
+              "description": "Filter issues by whether they are a VDR: Accepted Vulnerability. An issue is one when it is ACCEPTED only through approved ACCEPTED_VULNERABILITY deviations. If this value is true and you do not send a status, the list does not use the OPEN default. It returns only VDR: Accepted Vulnerability issues.",
               "type": "boolean"
             },
-            "description": "Filter issues by whether they are a VDR: Accepted Vulnerability. An issue is one when it is ACCEPTED only through approved ACCEPTED_VULNERABILITY deviations."
+            "description": "Filter issues by whether they are a VDR: Accepted Vulnerability. An issue is one when it is ACCEPTED only through approved ACCEPTED_VULNERABILITY deviations. If this value is true and you do not send a status, the list does not use the OPEN default. It returns only VDR: Accepted Vulnerability issues."
           },
           {
             "in": "query",
@@ -450,6 +450,31 @@
               "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
             },
             "description": "The end date of the evaluation date range. The evaluation date should be less than or equal to this date."
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 500,
+              "description": "The maximum number of issues to return. Must be between 1 and 1000. Defaults to 500 when not provided.",
+              "example": 500,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            },
+            "description": "The maximum number of issues to return. Must be between 1 and 1000. Defaults to 500 when not provided."
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "description": "The cursor from a previous response. Pass `pagination.nextCursor` here to retrieve the next page of issues.",
+              "example": "123e4567-e89b-12d3-a456-426614174000",
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "description": "The cursor from a previous response. Pass `pagination.nextCursor` here to retrieve the next page of issues."
           }
         ],
         "responses": {
@@ -465,10 +490,14 @@
                       "items": {
                         "$ref": "#/components/schemas/IssueResponseObject"
                       }
+                    },
+                    "pagination": {
+                      "$ref": "#/components/schemas/CursorPagination"
                     }
                   },
                   "required": [
-                    "issues"
+                    "issues",
+                    "pagination"
                   ],
                   "additionalProperties": false
                 }
@@ -5107,7 +5136,7 @@
                   "effectiveDate": {
                     "description": "The date when this URL artifact was effective or relevant. This represents when the content at the URL was valid or applicable. If not provided, defaults to the current date.",
                     "example": "2023-01-01T00:00:00.000Z",
-                    "default": "2026-11-13T02:54:57.530Z",
+                    "default": "2026-11-25T02:43:48.984Z",
                     "type": [
                       "string",
                       "null"
@@ -6182,11 +6211,11 @@
     "/assessment": {
       "get": {
         "tags": [
-          "Assessments"
+          "Assessments (\"Pipelines\" in the Paramify application)"
         ],
         "operationId": "getAssessments",
         "summary": "Get assessments with optional filtering",
-        "description": "Get all vulnerability and configuration assessments, with all included assessment cycles, within a workspace. Assessments can be filtered by id, frequency, and type.",
+        "description": "Get all vulnerability and configuration assessments, with all included assessment cycles, within a workspace. Assessments can be filtered by id, frequency, and type.\n\nThe Paramify application now calls Vulnerability and Configuration Assessments \"Pipelines\". This route continues to work as before.",
         "parameters": [
           {
             "in": "query",
@@ -6305,7 +6334,7 @@
     "/assessment/{assessmentId}": {
       "get": {
         "tags": [
-          "Assessments"
+          "Assessments (\"Pipelines\" in the Paramify application)"
         ],
         "operationId": "getAssessment",
         "summary": "Get single assessment by ID",
@@ -6365,7 +6394,7 @@
     "/assessment/{assessmentId}/intake": {
       "post": {
         "tags": [
-          "Assessments"
+          "Assessments (\"Pipelines\" in the Paramify application)"
         ],
         "operationId": "postAssessmentIntake",
         "summary": "Submit intake data for an assessment",
@@ -6469,7 +6498,7 @@
     "/assessment/{assessmentId}/cycle": {
       "get": {
         "tags": [
-          "Assessment Cycles"
+          "Assessment Cycles (\"Artifact Requests\" in the Paramify application)"
         ],
         "operationId": "getAssessmentCycles",
         "summary": "Get the assessment cycles on the assessment specified by the assessmentId",
@@ -6592,7 +6621,7 @@
     "/assessment/{assessmentId}/cycle/{cycleId}": {
       "get": {
         "tags": [
-          "Assessment Cycles"
+          "Assessment Cycles (\"Artifact Requests\" in the Paramify application)"
         ],
         "operationId": "getAssessmentCycle",
         "summary": "Get the assessment cycle specified by the assessmentId and cycleId",
@@ -6660,7 +6689,7 @@
     "/assessment/{assessmentId}/cycle/{cycleId}/intake": {
       "post": {
         "tags": [
-          "Assessment Cycles"
+          "Assessment Cycles (\"Artifact Requests\" in the Paramify application)"
         ],
         "operationId": "postAssessmentCycleIntake",
         "summary": "Attach an existing CSV, XML, JSON, or Nessus file artifact to an assessment cycle's intake",
@@ -10121,11 +10150,11 @@
     "/pipelines": {
       "get": {
         "tags": [
-          "Pipelines (\"Assessments\" and \"Inventory Pipelines\" in the Paramify application)"
+          "Pipelines"
         ],
         "operationId": "getPipelines",
         "summary": "List the pipelines in the workspace",
-        "description": "Lists the pipelines in the workspace. Pipelines can be filtered by type.\n\nPipelines of type `VULNERABILITY` and `CONFIGURATION` are assessments in the Paramify application. Their `id` value can be used as the `pipelineId` parameter in the `pipelines/{pipelineId}/intake`, `pipelines/{pipelineId}/process`, and `pipelines/{pipelineId}/close` routes.\n\nPipelines of type `INVENTORY` are inventory pipelines in the Paramify application. Their `id` value can be used as the `subjectId` in the request body of the `evidence/{evidenceId}/associate` route, with the `PIPELINE` subject type.",
+        "description": "Lists the pipelines in the workspace. You can filter the pipelines by type.\n\nPipelines of type `VULNERABILITY` and `CONFIGURATION` are the same objects as the assessments in the `/assessment` routes. The `id` of one of these pipelines is the same value as its `assessmentId`.\n\nPipelines of type `VULNERABILITY` and `CONFIGURATION` accept scan files. Use the `id` of one of these pipelines as the `pipelineId` parameter in the `pipelines/{pipelineId}/intake`, `pipelines/{pipelineId}/process`, and `pipelines/{pipelineId}/close` routes.\n\nPipelines of type `INVENTORY` do not accept scan files. Use the `id` of an inventory pipeline as the `subjectId` in the request body of the `evidence/{evidenceId}/associate` route. Set the subject type to `PIPELINE`.",
         "parameters": [
           {
             "in": "query",
@@ -10192,7 +10221,7 @@
     "/pipelines/{pipelineId}": {
       "get": {
         "tags": [
-          "Pipelines (\"Assessments\" and \"Inventory Pipelines\" in the Paramify application)"
+          "Pipelines"
         ],
         "operationId": "getPipeline",
         "summary": "Get a pipeline by its id",
@@ -10251,7 +10280,7 @@
     "/pipelines/{pipelineId}/intake": {
       "post": {
         "tags": [
-          "Pipelines (\"Assessments\" and \"Inventory Pipelines\" in the Paramify application)"
+          "Pipelines"
         ],
         "operationId": "postPipelineIntake",
         "summary": "Upload an artifact to a pipeline's current cycle and optionally queue its work",
@@ -10352,7 +10381,7 @@
     "/pipelines/{pipelineId}/process": {
       "post": {
         "tags": [
-          "Pipelines (\"Assessments\" and \"Inventory Pipelines\" in the Paramify application)"
+          "Pipelines"
         ],
         "operationId": "postPipelineProcess",
         "summary": "Queue processing of artifacts on a pipeline's current cycle",
@@ -10422,7 +10451,7 @@
     "/pipelines/{pipelineId}/close": {
       "post": {
         "tags": [
-          "Pipelines (\"Assessments\" and \"Inventory Pipelines\" in the Paramify application)"
+          "Pipelines"
         ],
         "operationId": "postPipelineClose",
         "summary": "Queue the close of a pipeline's current cycle",
@@ -10482,7 +10511,7 @@
     "/pipelines/{pipelineId}/cycles/{cycleId}/intake": {
       "post": {
         "tags": [
-          "Pipelines (\"Assessments\" and \"Inventory Pipelines\" in the Paramify application)"
+          "Pipelines"
         ],
         "operationId": "postPipelineCycleIntake",
         "summary": "Upload an artifact to a specific cycle of a pipeline and optionally queue its work",
@@ -10592,7 +10621,7 @@
     "/pipelines/{pipelineId}/cycles/{cycleId}/process": {
       "post": {
         "tags": [
-          "Pipelines (\"Assessments\" and \"Inventory Pipelines\" in the Paramify application)"
+          "Pipelines"
         ],
         "operationId": "postPipelineCycleProcess",
         "summary": "Queue processing of artifacts on a specific cycle of a pipeline",
@@ -10671,7 +10700,7 @@
     "/pipelines/{pipelineId}/cycles/{cycleId}/close": {
       "post": {
         "tags": [
-          "Pipelines (\"Assessments\" and \"Inventory Pipelines\" in the Paramify application)"
+          "Pipelines"
         ],
         "operationId": "postPipelineCycleClose",
         "summary": "Queue the close of a specific cycle of a pipeline",
@@ -11240,38 +11269,7 @@
                       }
                     },
                     "pagination": {
-                      "type": "object",
-                      "properties": {
-                        "nextCursor": {
-                          "anyOf": [
-                            {
-                              "type": "string",
-                              "format": "uuid",
-                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ],
-                          "description": "The cursor to pass as `cursor` on the next request to retrieve older entries. Null when `hasMore` is false.",
-                          "example": "e3977e3e-0b77-4e78-81de-f90e3e37e43c"
-                        },
-                        "hasMore": {
-                          "type": "boolean",
-                          "description": "True when additional audit log entries exist beyond this page.",
-                          "example": true
-                        }
-                      },
-                      "required": [
-                        "nextCursor",
-                        "hasMore"
-                      ],
-                      "additionalProperties": false,
-                      "description": "The pagination information for the audit log entries.",
-                      "example": {
-                        "nextCursor": "e3977e3e-0b77-4e78-81de-f90e3e37e43c",
-                        "hasMore": true
-                      }
+                      "$ref": "#/components/schemas/CursorPagination"
                     }
                   },
                   "required": [
@@ -11429,7 +11427,7 @@
         }
       },
       "issueStatuses": {
-        "description": "An issue status. Can be passed multiple times to filter by multiple statuses (OR logic).",
+        "description": "An issue status: OPEN, ACCEPTED, CLOSED or ALL. Send it more than once to filter by more than one status (OR logic). ALL returns issues in every status. If you do not send a status, the list returns only OPEN issues. If you send vdrAcceptedVulnerability=true and do not send a status, the list does not use the OPEN default.",
         "example": [
           "OPEN",
           "ACCEPTED"
@@ -11440,7 +11438,8 @@
           "enum": [
             "OPEN",
             "ACCEPTED",
-            "CLOSED"
+            "CLOSED",
+            "ALL"
           ]
         }
       },
@@ -14029,6 +14028,40 @@
         ],
         "additionalProperties": false
       },
+      "CursorPagination": {
+        "type": "object",
+        "properties": {
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "To get the next page, send this value as the `cursor` query parameter. This value is null when `hasMore` is false.",
+            "example": "123e4567-e89b-12d3-a456-426614174000"
+          },
+          "hasMore": {
+            "type": "boolean",
+            "description": "True when more results exist beyond this page.",
+            "example": true
+          }
+        },
+        "required": [
+          "nextCursor",
+          "hasMore"
+        ],
+        "additionalProperties": false,
+        "description": "Shows if more pages exist and how to get the next page.",
+        "example": {
+          "nextCursor": "123e4567-e89b-12d3-a456-426614174000",
+          "hasMore": true
+        }
+      },
       "EvidenceValidatorResponse": {
         "type": "object",
         "properties": {
@@ -15348,7 +15381,7 @@
               "CONFIGURATION",
               "INVENTORY"
             ],
-            "description": "The type of the pipeline. `VULNERABILITY` and `CONFIGURATION` pipelines are assessments in the Paramify application. `INVENTORY` pipelines are inventory pipelines in the Paramify application.",
+            "description": "The type of the pipeline. Only `VULNERABILITY` and `CONFIGURATION` pipelines accept intake, process, and close requests.",
             "example": "VULNERABILITY"
           },
           "referenceId": {
