@@ -14,7 +14,7 @@
   <header>
     <h1>Paramify API Browser</h1>
     <div style="margin-top: 6px; font-size: 14px; color: #555;">
-      <span><strong>API Version:</strong> 0.17.0</span>
+      <span><strong>API Version:</strong> 0.19.0</span>
       <span style="margin: 0 8px;">|</span>
       <a href="https://app.paramify.com/api/documentation/" target="_blank" rel="noopener noreferrer">API Docs</a>
     </div>
@@ -94,6 +94,7 @@
           </div>
           <button class="api-button evidence-endpoint" data-endpoint-template="/evidence/{evidenceId}" data-requires-evidence="true">Get Evidence by ID</button>
           <button class="api-button evidence-endpoint" data-endpoint-template="/evidence/{evidenceId}/artifacts" data-requires-evidence="true">Evidence Artifacts</button>
+          <button class="api-button evidence-endpoint" data-endpoint-template="/evidence/{evidenceId}/associations" data-requires-evidence="true">Evidence Associations</button>
           <div style="margin-bottom: 10px;">
             <label for="artifactId" class="id-label">Artifact ID:</label>
             <input type="text" id="artifactId" name="artifactId" placeholder="Enter artifact UUID" class="id-input">
@@ -129,6 +130,16 @@
             <input type="text" id="solutionCapabilityId" name="solutionCapabilityId" placeholder="Enter solution capability UUID" class="id-input">
           </div>
           <button class="api-button solution-capability-endpoint" data-endpoint-template="/solution-capabilities/{solutionCapabilityId}" data-requires-solution-capability="true">Get Solution Capability by ID</button>
+        </details>
+
+        <details class="endpoint-group">
+          <summary>Risk Solutions</summary>
+          <button class="api-button" data-endpoint="/risk-solutions">Risk Solutions</button>
+          <div style="margin-bottom: 10px;">
+            <label for="riskSolutionId" class="id-label">Risk Solution ID:</label>
+            <input type="text" id="riskSolutionId" name="riskSolutionId" placeholder="Enter risk solution UUID" class="id-input">
+          </div>
+          <button class="api-button risk-solution-endpoint" data-endpoint-template="/risk-solutions/{riskSolutionId}" data-requires-risk-solution="true">Get Risk Solution by ID</button>
         </details>
 
         <details class="endpoint-group">

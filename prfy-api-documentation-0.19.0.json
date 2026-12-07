@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Paramify REST API Documentation",
-    "version": "0.17.0",
+    "version": "0.19.0",
     "description": "This is the REST API documentation for the Paramify application."
   },
   "servers": [
@@ -204,6 +204,109 @@
                   },
                   "required": [
                     "controlImplementations"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/control-implementations/{controlImplementationId}/implementation-summary/append": {
+      "post": {
+        "tags": [
+          "Project Control Implementations"
+        ],
+        "operationId": "appendControlImplementationSummary",
+        "summary": "Append to a control implementation summary",
+        "description": "Adds the text as a new paragraph at the end of the implementation summary, and creates the summary if there is none.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "schema": {
+              "$ref": "#/components/schemas/projectId"
+            },
+            "required": true,
+            "description": "An id that represents a project within the Paramify application."
+          },
+          {
+            "in": "path",
+            "name": "controlImplementationId",
+            "schema": {
+              "$ref": "#/components/schemas/controlImplementationId"
+            },
+            "required": true,
+            "description": "An id that represents a control implementation within a project."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Plain text to append as a new paragraph.",
+                    "example": "Access control policies are reviewed annually by the security team."
+                  }
+                },
+                "required": [
+                  "text"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "200 Ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "controlImplementationId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "A uuid that uniquely identifies an individual element within Paramify",
+                      "example": "e3977e3e-0b77-4e78-81de-f90e3e37e43c"
+                    },
+                    "implementationSummary": {
+                      "type": "string",
+                      "description": "The full implementation summary after the append, as plain text.",
+                      "example": "Access control is managed centrally.\nAccess control policies are reviewed annually by the security team."
+                    }
+                  },
+                  "required": [
+                    "controlImplementationId",
+                    "implementationSummary"
                   ],
                   "additionalProperties": false
                 }
@@ -931,7 +1034,7 @@
                     ]
                   },
                   "evaluationDate": {
-                    "description": "The evaluation date for the issue. If not provided, it will default to the issue's effective date.",
+                    "description": "The evaluation date for the issue. If not provided, it is set to the date likely exploitable vulnerability, internet-reachable vulnerability, and PAIN rating are first all set.",
                     "example": "2022-01-01T00:00:00.000Z",
                     "type": [
                       "string",
@@ -4833,6 +4936,99 @@
         }
       }
     },
+    "/evidence/{evidenceId}/associations": {
+      "get": {
+        "tags": [
+          "Evidence"
+        ],
+        "operationId": "getEvidenceAssociations",
+        "summary": "Get evidence associations",
+        "description": "Retrieves every subject an evidence record is associated with. Each association has the same `subjectType` and `subjectId` accepted by the associate endpoint, so it can be passed back to disconnect it. Possible subject types are: `CONTROL_IMPLEMENTATION`, `SOLUTION_CAPABILITY`, `ELEMENT`, `VALIDATOR`, `PIPELINE`, and `SCRIPT`.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "evidenceId",
+            "schema": {
+              "$ref": "#/components/schemas/evidenceId"
+            },
+            "required": true,
+            "description": "An id that represents an evidence within the Paramify application."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "200 Ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "associations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "subjectType": {
+                            "type": "string",
+                            "enum": [
+                              "CONTROL_IMPLEMENTATION",
+                              "SOLUTION_CAPABILITY",
+                              "ELEMENT",
+                              "VALIDATOR",
+                              "PIPELINE",
+                              "SCRIPT"
+                            ],
+                            "description": "The type of subject the evidence is associated with.",
+                            "example": "CONTROL_IMPLEMENTATION"
+                          },
+                          "subjectId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The ID of the subject the evidence is associated with.",
+                            "example": "123e4567-e89b-12d3-a456-426614174000"
+                          }
+                        },
+                        "required": [
+                          "subjectType",
+                          "subjectId"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "associations"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          }
+        }
+      }
+    },
     "/evidence/{evidenceId}/artifacts": {
       "get": {
         "tags": [
@@ -5136,7 +5332,7 @@
                   "effectiveDate": {
                     "description": "The date when this URL artifact was effective or relevant. This represents when the content at the URL was valid or applicable. If not provided, defaults to the current date.",
                     "example": "2023-01-01T00:00:00.000Z",
-                    "default": "2026-11-25T02:43:48.984Z",
+                    "default": "2026-12-05T07:40:01.402Z",
                     "type": [
                       "string",
                       "null"
@@ -6248,6 +6444,7 @@
                   "DAILY",
                   "EVERY_THREE_DAYS",
                   "WEEKLY",
+                  "BIWEEKLY",
                   "MONTHLY",
                   "QUARTERLY",
                   "BIANNUALLY",
@@ -7061,6 +7258,1382 @@
         }
       }
     },
+    "/risk-solutions": {
+      "get": {
+        "tags": [
+          "Risk Solutions"
+        ],
+        "operationId": "getRiskSolutions",
+        "summary": "Get all risk solutions",
+        "description": "Retrieves the risk solutions in your workspace, sorted by ID. With no filters, every risk solution is returned, one page at a time: pass `pagination.nextCursor` as `cursor` to get the next page. Each filter can be repeated to match any of several values, filters combine with AND, and name and referenceId must match exactly. Filter by referenceId to find a risk solution's internal ID, or by stackId to list a stack's risk solutions. Requires the View Solution Capabilities (`RISK_SOLUTION_READ`) permission on the API key.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "referenceId",
+            "schema": {
+              "description": "Filter by reference ID. Repeat to match several risk solutions.",
+              "example": [
+                "RS-13-02"
+              ],
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "Filter by reference ID. Repeat to match several risk solutions."
+          },
+          {
+            "in": "query",
+            "name": "name",
+            "schema": {
+              "description": "Filter by exact, case-sensitive name. Repeat to match several risk solutions.",
+              "example": [
+                "Multi-Factor Authentication"
+              ],
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "Filter by exact, case-sensitive name. Repeat to match several risk solutions."
+          },
+          {
+            "in": "query",
+            "name": "stackId",
+            "schema": {
+              "description": "Filter by stack ID. Repeat to match risk solutions in several stacks.",
+              "example": [
+                "123e4567-e89b-12d3-a456-426614174000"
+              ],
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              }
+            },
+            "description": "Filter by stack ID. Repeat to match risk solutions in several stacks."
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 500,
+              "description": "The maximum number of risk solutions to return. Must be between 1 and 1000. Defaults to 500 when not provided.",
+              "example": 500,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            },
+            "description": "The maximum number of risk solutions to return. Must be between 1 and 1000. Defaults to 500 when not provided."
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "description": "The cursor from a previous response. Pass `pagination.nextCursor` here to retrieve the next page of risk solutions.",
+              "example": "123e4567-e89b-12d3-a456-426614174000",
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "description": "The cursor from a previous response. Pass `pagination.nextCursor` here to retrieve the next page of risk solutions."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "200 Ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "riskSolutions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "A uuid that uniquely identifies an individual risk solution within Paramify. Solution capabilities whose `mainComponent.id` matches this value belong to this risk solution",
+                            "example": "b1e9a2c4-6f3d-4a17-9c58-2d0e7b4f81aa"
+                          },
+                          "referenceId": {
+                            "description": "The human-readable ID of the risk solution, or null when one has not been assigned",
+                            "example": "RS-13-02",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "The name of the risk solution",
+                            "example": "Multi-Factor Authentication"
+                          },
+                          "description": {
+                            "type": "string",
+                            "description": "The description of the risk solution, which may be empty",
+                            "example": "Enforces a second authentication factor for all workforce access."
+                          },
+                          "risk": {
+                            "type": "string",
+                            "description": "The name of the risk the risk solution addresses",
+                            "example": "Unauthorized Access"
+                          },
+                          "riskFamily": {
+                            "type": "string",
+                            "description": "The category of the risk the risk solution addresses",
+                            "example": "Identity and Access"
+                          },
+                          "stack": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                    "description": "Stack ID.",
+                                    "examples": [
+                                      "123e4567-e89b-12d3-a456-426614174000"
+                                    ]
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "description": "Stack name. Unique within the workspace.",
+                                    "examples": [
+                                      "Production"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The stack the risk solution belongs to, or null if it is not in a stack"
+                          },
+                          "implementationStatus": {
+                            "type": "string",
+                            "enum": [
+                              "NOT_SET",
+                              "IMPLEMENTED",
+                              "PARTIALLY_IMPLEMENTED",
+                              "PLANNED",
+                              "ALTERNATIVE_IMPLEMENTATION",
+                              "NOT_APPLICABLE",
+                              "NOT_IMPLEMENTED"
+                            ],
+                            "description": "The implementation status of the risk solution. Inherited from the source risk solution when the risk solution inherits",
+                            "example": "IMPLEMENTED"
+                          },
+                          "adoptionStatus": {
+                            "type": "string",
+                            "enum": [
+                              "NOT_SET",
+                              "IMPLEMENTED",
+                              "PARTIALLY_IMPLEMENTED",
+                              "PLANNED",
+                              "ALTERNATIVE_IMPLEMENTATION",
+                              "NOT_APPLICABLE",
+                              "NOT_IMPLEMENTED"
+                            ],
+                            "description": "The adoption status of the risk solution",
+                            "example": "IMPLEMENTED"
+                          },
+                          "origination": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "SERVICE_PROVIDER_CORPORATE",
+                                  "SERVICE_PROVIDER_SYSTEM",
+                                  "PROVIDED_BY_CUSTOMER",
+                                  "CONFIGURED_BY_CUSTOMER",
+                                  "INHERITED",
+                                  "SHARED"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Where the implementation of the risk solution originates, or null when it has not been set",
+                            "example": "SERVICE_PROVIDER_SYSTEM"
+                          },
+                          "isNotApplicable": {
+                            "type": "boolean",
+                            "description": "Whether the risk solution has been marked not applicable",
+                            "example": false
+                          },
+                          "notApplicableRemarks": {
+                            "description": "The justification given for marking the risk solution not applicable, or null when it is applicable",
+                            "example": null,
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "responsibleRole": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                    "description": "A uuid that uniquely identifies the responsible role within Paramify",
+                                    "example": "f6a31c92-4d7e-4b08-9c15-3ea82d07b5c4"
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "description": "The full name of the responsible role",
+                                    "example": "Information System Security Officer"
+                                  },
+                                  "shortName": {
+                                    "type": "string",
+                                    "description": "The abbreviated name Paramify displays for the responsible role, which may be empty",
+                                    "example": "ISSO"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "shortName"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The role accountable for the risk solution, or null when none has been assigned"
+                          },
+                          "selectedElement": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                    "description": "A uuid that uniquely identifies an individual element within Paramify",
+                                    "example": "e3977e3e-0b77-4e78-81de-f90e3e37e43c"
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "description": "The name of the element",
+                                    "example": "Element Name"
+                                  },
+                                  "shortName": {
+                                    "type": "string",
+                                    "description": "The short name of the element",
+                                    "example": "Element"
+                                  },
+                                  "type": {
+                                    "type": "string",
+                                    "enum": [
+                                      "COMPONENT",
+                                      "PARTY",
+                                      "ROLE",
+                                      "LOCATION",
+                                      "DATA"
+                                    ],
+                                    "description": "The type of the element",
+                                    "example": "COMPONENT"
+                                  },
+                                  "subtype": {
+                                    "type": "string",
+                                    "enum": [
+                                      "COM_AGREEMENT",
+                                      "COM_CUSTOMER_MANAGED",
+                                      "COM_FEDRAMP_SYSTEM",
+                                      "COM_HARDWARE",
+                                      "COM_IAAS",
+                                      "COM_INTERCONNECTION",
+                                      "COM_PAAS",
+                                      "COM_PLAN",
+                                      "COM_POLICY",
+                                      "COM_PROCEDURE",
+                                      "COM_PROCESS",
+                                      "COM_SAAS",
+                                      "COM_SERVICE",
+                                      "COM_SOFTWARE",
+                                      "COM_SUBNET",
+                                      "COM_CRYPTOGRAPHIC_MODULE",
+                                      "COM_SYSTEM",
+                                      "COM_UNKNOWN",
+                                      "COM_USER_CONFIGURED",
+                                      "COM_USER_PROVIDED",
+                                      "COM_RISK_SOLUTION",
+                                      "PAR_ORGANIZATION",
+                                      "PAR_PERSON",
+                                      "ROL_NO_LOGICAL_ACCESS",
+                                      "ROL_NOT_PRIVILEGED",
+                                      "ROL_PRIVILEGED",
+                                      "LOC_CAMPUS",
+                                      "LOC_DATA_CENTER",
+                                      "LOC_DATA_REGION_CLOUD",
+                                      "LOC_OTHER",
+                                      "LOC_REMOTE",
+                                      "DAT_ACCOUNT_DATA",
+                                      "DAT_CUSTOMER_DATA",
+                                      "DAT_METADATA",
+                                      "DAT_SUPPORT_ADMIN"
+                                    ],
+                                    "description": "The subtype of the element",
+                                    "example": "COM_SOFTWARE"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "shortName",
+                                  "type",
+                                  "subtype"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The element selected to implement the risk solution, or null when none has been selected"
+                          },
+                          "inheritedFromRiskSolutionId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The ID of the risk solution this risk solution inherits its implementation from, or null when it does not inherit. Template risk solutions are not available through the API",
+                            "example": null
+                          },
+                          "owner": {
+                            "anyOf": [
+                              {
+                                "oneOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "type": {
+                                        "type": "string",
+                                        "const": "USER",
+                                        "description": "Marks the owner as an individual user, who carries an email address",
+                                        "example": "USER"
+                                      },
+                                      "id": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                        "description": "A uuid that uniquely identifies the owning user or team within Paramify",
+                                        "example": "d2c8f4b6-7e19-4a35-b0c7-5f1a9e3d46bb"
+                                      },
+                                      "name": {
+                                        "type": "string",
+                                        "description": "The name of the owning user or team",
+                                        "example": "John Doe"
+                                      },
+                                      "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                                        "description": "The email address of the owning user",
+                                        "example": "john.doe@example.com"
+                                      }
+                                    },
+                                    "required": [
+                                      "type",
+                                      "id",
+                                      "name",
+                                      "email"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "type": {
+                                        "type": "string",
+                                        "const": "TEAM",
+                                        "description": "Marks the owner as a team, which carries no email address",
+                                        "example": "TEAM"
+                                      },
+                                      "id": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                        "description": "A uuid that uniquely identifies the owning user or team within Paramify",
+                                        "example": "d2c8f4b6-7e19-4a35-b0c7-5f1a9e3d46bb"
+                                      },
+                                      "name": {
+                                        "type": "string",
+                                        "description": "The name of the owning user or team",
+                                        "example": "John Doe"
+                                      }
+                                    },
+                                    "required": [
+                                      "type",
+                                      "id",
+                                      "name"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                ],
+                                "type": "object"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The user or team that owns the risk solution, or null if one is not set"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "referenceId",
+                          "name",
+                          "description",
+                          "risk",
+                          "riskFamily",
+                          "stack",
+                          "implementationStatus",
+                          "adoptionStatus",
+                          "origination",
+                          "isNotApplicable",
+                          "notApplicableRemarks",
+                          "responsibleRole",
+                          "selectedElement",
+                          "inheritedFromRiskSolutionId",
+                          "owner"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "pagination": {
+                      "$ref": "#/components/schemas/CursorPagination"
+                    }
+                  },
+                  "required": [
+                    "riskSolutions",
+                    "pagination"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "links": {
+              "getRiskSolutions": {
+                "$ref": "#/components/links/getRiskSolutions"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          }
+        }
+      }
+    },
+    "/risk-solutions/{riskSolutionId}": {
+      "get": {
+        "tags": [
+          "Risk Solutions"
+        ],
+        "operationId": "getRiskSolutionById",
+        "summary": "Get a risk solution by ID",
+        "description": "Retrieves a specific risk solution by its internal ID (UUID). Requires the View Solution Capabilities (`RISK_SOLUTION_READ`) permission on the API key.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "riskSolutionId",
+            "schema": {
+              "$ref": "#/components/schemas/riskSolutionId"
+            },
+            "required": true,
+            "description": "The ID that represents a risk solution within the Paramify application."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "200 Ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "A uuid that uniquely identifies an individual risk solution within Paramify. Solution capabilities whose `mainComponent.id` matches this value belong to this risk solution",
+                      "example": "b1e9a2c4-6f3d-4a17-9c58-2d0e7b4f81aa"
+                    },
+                    "referenceId": {
+                      "description": "The human-readable ID of the risk solution, or null when one has not been assigned",
+                      "example": "RS-13-02",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "The name of the risk solution",
+                      "example": "Multi-Factor Authentication"
+                    },
+                    "description": {
+                      "type": "string",
+                      "description": "The description of the risk solution, which may be empty",
+                      "example": "Enforces a second authentication factor for all workforce access."
+                    },
+                    "risk": {
+                      "type": "string",
+                      "description": "The name of the risk the risk solution addresses",
+                      "example": "Unauthorized Access"
+                    },
+                    "riskFamily": {
+                      "type": "string",
+                      "description": "The category of the risk the risk solution addresses",
+                      "example": "Identity and Access"
+                    },
+                    "stack": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "Stack ID.",
+                              "examples": [
+                                "123e4567-e89b-12d3-a456-426614174000"
+                              ]
+                            },
+                            "name": {
+                              "type": "string",
+                              "description": "Stack name. Unique within the workspace.",
+                              "examples": [
+                                "Production"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The stack the risk solution belongs to, or null if it is not in a stack"
+                    },
+                    "implementationStatus": {
+                      "type": "string",
+                      "enum": [
+                        "NOT_SET",
+                        "IMPLEMENTED",
+                        "PARTIALLY_IMPLEMENTED",
+                        "PLANNED",
+                        "ALTERNATIVE_IMPLEMENTATION",
+                        "NOT_APPLICABLE",
+                        "NOT_IMPLEMENTED"
+                      ],
+                      "description": "The implementation status of the risk solution. Inherited from the source risk solution when the risk solution inherits",
+                      "example": "IMPLEMENTED"
+                    },
+                    "adoptionStatus": {
+                      "type": "string",
+                      "enum": [
+                        "NOT_SET",
+                        "IMPLEMENTED",
+                        "PARTIALLY_IMPLEMENTED",
+                        "PLANNED",
+                        "ALTERNATIVE_IMPLEMENTATION",
+                        "NOT_APPLICABLE",
+                        "NOT_IMPLEMENTED"
+                      ],
+                      "description": "The adoption status of the risk solution",
+                      "example": "IMPLEMENTED"
+                    },
+                    "origination": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "SERVICE_PROVIDER_CORPORATE",
+                            "SERVICE_PROVIDER_SYSTEM",
+                            "PROVIDED_BY_CUSTOMER",
+                            "CONFIGURED_BY_CUSTOMER",
+                            "INHERITED",
+                            "SHARED"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Where the implementation of the risk solution originates, or null when it has not been set",
+                      "example": "SERVICE_PROVIDER_SYSTEM"
+                    },
+                    "isNotApplicable": {
+                      "type": "boolean",
+                      "description": "Whether the risk solution has been marked not applicable",
+                      "example": false
+                    },
+                    "notApplicableRemarks": {
+                      "description": "The justification given for marking the risk solution not applicable, or null when it is applicable",
+                      "example": null,
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "responsibleRole": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "A uuid that uniquely identifies the responsible role within Paramify",
+                              "example": "f6a31c92-4d7e-4b08-9c15-3ea82d07b5c4"
+                            },
+                            "name": {
+                              "type": "string",
+                              "description": "The full name of the responsible role",
+                              "example": "Information System Security Officer"
+                            },
+                            "shortName": {
+                              "type": "string",
+                              "description": "The abbreviated name Paramify displays for the responsible role, which may be empty",
+                              "example": "ISSO"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name",
+                            "shortName"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The role accountable for the risk solution, or null when none has been assigned"
+                    },
+                    "selectedElement": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "A uuid that uniquely identifies an individual element within Paramify",
+                              "example": "e3977e3e-0b77-4e78-81de-f90e3e37e43c"
+                            },
+                            "name": {
+                              "type": "string",
+                              "description": "The name of the element",
+                              "example": "Element Name"
+                            },
+                            "shortName": {
+                              "type": "string",
+                              "description": "The short name of the element",
+                              "example": "Element"
+                            },
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "COMPONENT",
+                                "PARTY",
+                                "ROLE",
+                                "LOCATION",
+                                "DATA"
+                              ],
+                              "description": "The type of the element",
+                              "example": "COMPONENT"
+                            },
+                            "subtype": {
+                              "type": "string",
+                              "enum": [
+                                "COM_AGREEMENT",
+                                "COM_CUSTOMER_MANAGED",
+                                "COM_FEDRAMP_SYSTEM",
+                                "COM_HARDWARE",
+                                "COM_IAAS",
+                                "COM_INTERCONNECTION",
+                                "COM_PAAS",
+                                "COM_PLAN",
+                                "COM_POLICY",
+                                "COM_PROCEDURE",
+                                "COM_PROCESS",
+                                "COM_SAAS",
+                                "COM_SERVICE",
+                                "COM_SOFTWARE",
+                                "COM_SUBNET",
+                                "COM_CRYPTOGRAPHIC_MODULE",
+                                "COM_SYSTEM",
+                                "COM_UNKNOWN",
+                                "COM_USER_CONFIGURED",
+                                "COM_USER_PROVIDED",
+                                "COM_RISK_SOLUTION",
+                                "PAR_ORGANIZATION",
+                                "PAR_PERSON",
+                                "ROL_NO_LOGICAL_ACCESS",
+                                "ROL_NOT_PRIVILEGED",
+                                "ROL_PRIVILEGED",
+                                "LOC_CAMPUS",
+                                "LOC_DATA_CENTER",
+                                "LOC_DATA_REGION_CLOUD",
+                                "LOC_OTHER",
+                                "LOC_REMOTE",
+                                "DAT_ACCOUNT_DATA",
+                                "DAT_CUSTOMER_DATA",
+                                "DAT_METADATA",
+                                "DAT_SUPPORT_ADMIN"
+                              ],
+                              "description": "The subtype of the element",
+                              "example": "COM_SOFTWARE"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name",
+                            "shortName",
+                            "type",
+                            "subtype"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The element selected to implement the risk solution, or null when none has been selected"
+                    },
+                    "inheritedFromRiskSolutionId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The ID of the risk solution this risk solution inherits its implementation from, or null when it does not inherit. Template risk solutions are not available through the API",
+                      "example": null
+                    },
+                    "owner": {
+                      "anyOf": [
+                        {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "type": {
+                                  "type": "string",
+                                  "const": "USER",
+                                  "description": "Marks the owner as an individual user, who carries an email address",
+                                  "example": "USER"
+                                },
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                  "description": "A uuid that uniquely identifies the owning user or team within Paramify",
+                                  "example": "d2c8f4b6-7e19-4a35-b0c7-5f1a9e3d46bb"
+                                },
+                                "name": {
+                                  "type": "string",
+                                  "description": "The name of the owning user or team",
+                                  "example": "John Doe"
+                                },
+                                "email": {
+                                  "type": "string",
+                                  "format": "email",
+                                  "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                                  "description": "The email address of the owning user",
+                                  "example": "john.doe@example.com"
+                                }
+                              },
+                              "required": [
+                                "type",
+                                "id",
+                                "name",
+                                "email"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "type": {
+                                  "type": "string",
+                                  "const": "TEAM",
+                                  "description": "Marks the owner as a team, which carries no email address",
+                                  "example": "TEAM"
+                                },
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                  "description": "A uuid that uniquely identifies the owning user or team within Paramify",
+                                  "example": "d2c8f4b6-7e19-4a35-b0c7-5f1a9e3d46bb"
+                                },
+                                "name": {
+                                  "type": "string",
+                                  "description": "The name of the owning user or team",
+                                  "example": "John Doe"
+                                }
+                              },
+                              "required": [
+                                "type",
+                                "id",
+                                "name"
+                              ],
+                              "additionalProperties": false
+                            }
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The user or team that owns the risk solution, or null if one is not set"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "referenceId",
+                    "name",
+                    "description",
+                    "risk",
+                    "riskFamily",
+                    "stack",
+                    "implementationStatus",
+                    "adoptionStatus",
+                    "origination",
+                    "isNotApplicable",
+                    "notApplicableRemarks",
+                    "responsibleRole",
+                    "selectedElement",
+                    "inheritedFromRiskSolutionId",
+                    "owner"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "links": {
+              "getRiskSolutionById": {
+                "$ref": "#/components/links/getRiskSolutionById"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Risk Solutions"
+        ],
+        "operationId": "patchRiskSolutionById",
+        "summary": "Update a risk solution by ID",
+        "description": "Updates a specific risk solution by its internal ID (UUID). Omit any field to leave that value unchanged. The implementationStatus of a risk solution that inherits its implementation cannot be changed. Requires the Write Solution Capabilities (`RISK_SOLUTION_WRITE`) permission on the API key.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "riskSolutionId",
+            "schema": {
+              "$ref": "#/components/schemas/riskSolutionId"
+            },
+            "required": true,
+            "description": "The ID that represents a risk solution within the Paramify application."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchRiskSolution"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "200 Ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "A uuid that uniquely identifies an individual risk solution within Paramify. Solution capabilities whose `mainComponent.id` matches this value belong to this risk solution",
+                      "example": "b1e9a2c4-6f3d-4a17-9c58-2d0e7b4f81aa"
+                    },
+                    "referenceId": {
+                      "description": "The human-readable ID of the risk solution, or null when one has not been assigned",
+                      "example": "RS-13-02",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "The name of the risk solution",
+                      "example": "Multi-Factor Authentication"
+                    },
+                    "description": {
+                      "type": "string",
+                      "description": "The description of the risk solution, which may be empty",
+                      "example": "Enforces a second authentication factor for all workforce access."
+                    },
+                    "risk": {
+                      "type": "string",
+                      "description": "The name of the risk the risk solution addresses",
+                      "example": "Unauthorized Access"
+                    },
+                    "riskFamily": {
+                      "type": "string",
+                      "description": "The category of the risk the risk solution addresses",
+                      "example": "Identity and Access"
+                    },
+                    "stack": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "Stack ID.",
+                              "examples": [
+                                "123e4567-e89b-12d3-a456-426614174000"
+                              ]
+                            },
+                            "name": {
+                              "type": "string",
+                              "description": "Stack name. Unique within the workspace.",
+                              "examples": [
+                                "Production"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The stack the risk solution belongs to, or null if it is not in a stack"
+                    },
+                    "implementationStatus": {
+                      "type": "string",
+                      "enum": [
+                        "NOT_SET",
+                        "IMPLEMENTED",
+                        "PARTIALLY_IMPLEMENTED",
+                        "PLANNED",
+                        "ALTERNATIVE_IMPLEMENTATION",
+                        "NOT_APPLICABLE",
+                        "NOT_IMPLEMENTED"
+                      ],
+                      "description": "The implementation status of the risk solution. Inherited from the source risk solution when the risk solution inherits",
+                      "example": "IMPLEMENTED"
+                    },
+                    "adoptionStatus": {
+                      "type": "string",
+                      "enum": [
+                        "NOT_SET",
+                        "IMPLEMENTED",
+                        "PARTIALLY_IMPLEMENTED",
+                        "PLANNED",
+                        "ALTERNATIVE_IMPLEMENTATION",
+                        "NOT_APPLICABLE",
+                        "NOT_IMPLEMENTED"
+                      ],
+                      "description": "The adoption status of the risk solution",
+                      "example": "IMPLEMENTED"
+                    },
+                    "origination": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "SERVICE_PROVIDER_CORPORATE",
+                            "SERVICE_PROVIDER_SYSTEM",
+                            "PROVIDED_BY_CUSTOMER",
+                            "CONFIGURED_BY_CUSTOMER",
+                            "INHERITED",
+                            "SHARED"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Where the implementation of the risk solution originates, or null when it has not been set",
+                      "example": "SERVICE_PROVIDER_SYSTEM"
+                    },
+                    "isNotApplicable": {
+                      "type": "boolean",
+                      "description": "Whether the risk solution has been marked not applicable",
+                      "example": false
+                    },
+                    "notApplicableRemarks": {
+                      "description": "The justification given for marking the risk solution not applicable, or null when it is applicable",
+                      "example": null,
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "responsibleRole": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "A uuid that uniquely identifies the responsible role within Paramify",
+                              "example": "f6a31c92-4d7e-4b08-9c15-3ea82d07b5c4"
+                            },
+                            "name": {
+                              "type": "string",
+                              "description": "The full name of the responsible role",
+                              "example": "Information System Security Officer"
+                            },
+                            "shortName": {
+                              "type": "string",
+                              "description": "The abbreviated name Paramify displays for the responsible role, which may be empty",
+                              "example": "ISSO"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name",
+                            "shortName"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The role accountable for the risk solution, or null when none has been assigned"
+                    },
+                    "selectedElement": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "A uuid that uniquely identifies an individual element within Paramify",
+                              "example": "e3977e3e-0b77-4e78-81de-f90e3e37e43c"
+                            },
+                            "name": {
+                              "type": "string",
+                              "description": "The name of the element",
+                              "example": "Element Name"
+                            },
+                            "shortName": {
+                              "type": "string",
+                              "description": "The short name of the element",
+                              "example": "Element"
+                            },
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "COMPONENT",
+                                "PARTY",
+                                "ROLE",
+                                "LOCATION",
+                                "DATA"
+                              ],
+                              "description": "The type of the element",
+                              "example": "COMPONENT"
+                            },
+                            "subtype": {
+                              "type": "string",
+                              "enum": [
+                                "COM_AGREEMENT",
+                                "COM_CUSTOMER_MANAGED",
+                                "COM_FEDRAMP_SYSTEM",
+                                "COM_HARDWARE",
+                                "COM_IAAS",
+                                "COM_INTERCONNECTION",
+                                "COM_PAAS",
+                                "COM_PLAN",
+                                "COM_POLICY",
+                                "COM_PROCEDURE",
+                                "COM_PROCESS",
+                                "COM_SAAS",
+                                "COM_SERVICE",
+                                "COM_SOFTWARE",
+                                "COM_SUBNET",
+                                "COM_CRYPTOGRAPHIC_MODULE",
+                                "COM_SYSTEM",
+                                "COM_UNKNOWN",
+                                "COM_USER_CONFIGURED",
+                                "COM_USER_PROVIDED",
+                                "COM_RISK_SOLUTION",
+                                "PAR_ORGANIZATION",
+                                "PAR_PERSON",
+                                "ROL_NO_LOGICAL_ACCESS",
+                                "ROL_NOT_PRIVILEGED",
+                                "ROL_PRIVILEGED",
+                                "LOC_CAMPUS",
+                                "LOC_DATA_CENTER",
+                                "LOC_DATA_REGION_CLOUD",
+                                "LOC_OTHER",
+                                "LOC_REMOTE",
+                                "DAT_ACCOUNT_DATA",
+                                "DAT_CUSTOMER_DATA",
+                                "DAT_METADATA",
+                                "DAT_SUPPORT_ADMIN"
+                              ],
+                              "description": "The subtype of the element",
+                              "example": "COM_SOFTWARE"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name",
+                            "shortName",
+                            "type",
+                            "subtype"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The element selected to implement the risk solution, or null when none has been selected"
+                    },
+                    "inheritedFromRiskSolutionId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The ID of the risk solution this risk solution inherits its implementation from, or null when it does not inherit. Template risk solutions are not available through the API",
+                      "example": null
+                    },
+                    "owner": {
+                      "anyOf": [
+                        {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "type": {
+                                  "type": "string",
+                                  "const": "USER",
+                                  "description": "Marks the owner as an individual user, who carries an email address",
+                                  "example": "USER"
+                                },
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                  "description": "A uuid that uniquely identifies the owning user or team within Paramify",
+                                  "example": "d2c8f4b6-7e19-4a35-b0c7-5f1a9e3d46bb"
+                                },
+                                "name": {
+                                  "type": "string",
+                                  "description": "The name of the owning user or team",
+                                  "example": "John Doe"
+                                },
+                                "email": {
+                                  "type": "string",
+                                  "format": "email",
+                                  "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                                  "description": "The email address of the owning user",
+                                  "example": "john.doe@example.com"
+                                }
+                              },
+                              "required": [
+                                "type",
+                                "id",
+                                "name",
+                                "email"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "type": {
+                                  "type": "string",
+                                  "const": "TEAM",
+                                  "description": "Marks the owner as a team, which carries no email address",
+                                  "example": "TEAM"
+                                },
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                  "description": "A uuid that uniquely identifies the owning user or team within Paramify",
+                                  "example": "d2c8f4b6-7e19-4a35-b0c7-5f1a9e3d46bb"
+                                },
+                                "name": {
+                                  "type": "string",
+                                  "description": "The name of the owning user or team",
+                                  "example": "John Doe"
+                                }
+                              },
+                              "required": [
+                                "type",
+                                "id",
+                                "name"
+                              ],
+                              "additionalProperties": false
+                            }
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The user or team that owns the risk solution, or null if one is not set"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "referenceId",
+                    "name",
+                    "description",
+                    "risk",
+                    "riskFamily",
+                    "stack",
+                    "implementationStatus",
+                    "adoptionStatus",
+                    "origination",
+                    "isNotApplicable",
+                    "notApplicableRemarks",
+                    "responsibleRole",
+                    "selectedElement",
+                    "inheritedFromRiskSolutionId",
+                    "owner"
+                  ],
+                  "additionalProperties": false,
+                  "description": "The updated risk solution as it exists after the update"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          }
+        }
+      }
+    },
     "/solution-capabilities": {
       "get": {
         "tags": [
@@ -7085,6 +8658,21 @@
               }
             },
             "description": "Filter by reference ID. Repeat to match several solution capabilities."
+          },
+          {
+            "in": "query",
+            "name": "name",
+            "schema": {
+              "description": "Filter by exact, case-sensitive name. Repeat to match several solution capabilities.",
+              "example": [
+                "Account Management"
+              ],
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "Filter by exact, case-sensitive name. Repeat to match several solution capabilities."
           }
         ],
         "responses": {
@@ -7200,13 +8788,44 @@
                                       "string",
                                       "null"
                                     ]
+                                  },
+                                  "vendor": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "id": {
+                                            "type": "string",
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                            "description": "A uuid that uniquely identifies the vendor within Paramify",
+                                            "example": "a7f3c1e5-2b9d-4e60-8f14-6c0d9b2e73a8"
+                                          },
+                                          "name": {
+                                            "type": "string",
+                                            "description": "The name of the vendor",
+                                            "example": "Vendor Name"
+                                          }
+                                        },
+                                        "required": [
+                                          "id",
+                                          "name"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "The vendor of the main component, or null if one is not set"
                                   }
                                 },
                                 "required": [
                                   "id",
                                   "referenceId",
                                   "name",
-                                  "description"
+                                  "description",
+                                  "vendor"
                                 ],
                                 "additionalProperties": false
                               },
@@ -7554,6 +9173,70 @@
                               "additionalProperties": false
                             },
                             "description": "The three functions of the solution capability, always returned in provider, integrator, end user order"
+                          },
+                          "suggestedMappings": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "catalog": {
+                                  "type": "string",
+                                  "description": "The name of the catalog or standard the control belongs to",
+                                  "example": "NIST 800-53 Rev. 5"
+                                },
+                                "control": {
+                                  "type": "string",
+                                  "description": "The label of the control or control requirement, as displayed in Paramify",
+                                  "example": "AC-2a."
+                                }
+                              },
+                              "required": [
+                                "catalog",
+                                "control"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "description": "The controls the solution capability is suggested to satisfy, independent of any project. Sorted by catalog, then control"
+                          },
+                          "projectMappings": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "catalog": {
+                                  "type": "string",
+                                  "description": "The name of the catalog or standard the control belongs to",
+                                  "example": "NIST 800-53 Rev. 5"
+                                },
+                                "control": {
+                                  "type": "string",
+                                  "description": "The label of the control or control requirement, as displayed in Paramify",
+                                  "example": "AC-2a."
+                                },
+                                "projectId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                  "description": "A uuid that uniquely identifies the project within Paramify",
+                                  "example": "5b0d7c2e-8a41-4f3b-9e6d-2c1a7f4e9b03"
+                                },
+                                "controlImplementationId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                  "description": "A uuid that uniquely identifies the control implementation within Paramify, matching the `id` returned by `/projects/{projectId}/control-implementations`",
+                                  "example": "8e2f6a1d-3c7b-4d95-a0e4-6f9b2c1d7a58"
+                                }
+                              },
+                              "required": [
+                                "catalog",
+                                "control",
+                                "projectId",
+                                "controlImplementationId"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "description": "The control implementations the solution capability is mapped to within projects in the workspace. Sorted by catalog, then control"
                           }
                         },
                         "required": [
@@ -7568,7 +9251,9 @@
                           "riskFamily",
                           "mainComponent",
                           "owner",
-                          "functions"
+                          "functions",
+                          "suggestedMappings",
+                          "projectMappings"
                         ],
                         "additionalProperties": false
                       }
@@ -7738,13 +9423,44 @@
                                 "string",
                                 "null"
                               ]
+                            },
+                            "vendor": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                      "description": "A uuid that uniquely identifies the vendor within Paramify",
+                                      "example": "a7f3c1e5-2b9d-4e60-8f14-6c0d9b2e73a8"
+                                    },
+                                    "name": {
+                                      "type": "string",
+                                      "description": "The name of the vendor",
+                                      "example": "Vendor Name"
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "name"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "The vendor of the main component, or null if one is not set"
                             }
                           },
                           "required": [
                             "id",
                             "referenceId",
                             "name",
-                            "description"
+                            "description",
+                            "vendor"
                           ],
                           "additionalProperties": false
                         },
@@ -8092,6 +9808,70 @@
                         "additionalProperties": false
                       },
                       "description": "The three functions of the solution capability, always returned in provider, integrator, end user order"
+                    },
+                    "suggestedMappings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "catalog": {
+                            "type": "string",
+                            "description": "The name of the catalog or standard the control belongs to",
+                            "example": "NIST 800-53 Rev. 5"
+                          },
+                          "control": {
+                            "type": "string",
+                            "description": "The label of the control or control requirement, as displayed in Paramify",
+                            "example": "AC-2a."
+                          }
+                        },
+                        "required": [
+                          "catalog",
+                          "control"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "The controls the solution capability is suggested to satisfy, independent of any project. Sorted by catalog, then control"
+                    },
+                    "projectMappings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "catalog": {
+                            "type": "string",
+                            "description": "The name of the catalog or standard the control belongs to",
+                            "example": "NIST 800-53 Rev. 5"
+                          },
+                          "control": {
+                            "type": "string",
+                            "description": "The label of the control or control requirement, as displayed in Paramify",
+                            "example": "AC-2a."
+                          },
+                          "projectId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "A uuid that uniquely identifies the project within Paramify",
+                            "example": "5b0d7c2e-8a41-4f3b-9e6d-2c1a7f4e9b03"
+                          },
+                          "controlImplementationId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "A uuid that uniquely identifies the control implementation within Paramify, matching the `id` returned by `/projects/{projectId}/control-implementations`",
+                            "example": "8e2f6a1d-3c7b-4d95-a0e4-6f9b2c1d7a58"
+                          }
+                        },
+                        "required": [
+                          "catalog",
+                          "control",
+                          "projectId",
+                          "controlImplementationId"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "The control implementations the solution capability is mapped to within projects in the workspace. Sorted by catalog, then control"
                     }
                   },
                   "required": [
@@ -8106,7 +9886,9 @@
                     "riskFamily",
                     "mainComponent",
                     "owner",
-                    "functions"
+                    "functions",
+                    "suggestedMappings",
+                    "projectMappings"
                   ],
                   "additionalProperties": false
                 }
@@ -8277,13 +10059,44 @@
                                 "string",
                                 "null"
                               ]
+                            },
+                            "vendor": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                      "description": "A uuid that uniquely identifies the vendor within Paramify",
+                                      "example": "a7f3c1e5-2b9d-4e60-8f14-6c0d9b2e73a8"
+                                    },
+                                    "name": {
+                                      "type": "string",
+                                      "description": "The name of the vendor",
+                                      "example": "Vendor Name"
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "name"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "The vendor of the main component, or null if one is not set"
                             }
                           },
                           "required": [
                             "id",
                             "referenceId",
                             "name",
-                            "description"
+                            "description",
+                            "vendor"
                           ],
                           "additionalProperties": false
                         },
@@ -8631,6 +10444,70 @@
                         "additionalProperties": false
                       },
                       "description": "The three functions of the solution capability, always returned in provider, integrator, end user order"
+                    },
+                    "suggestedMappings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "catalog": {
+                            "type": "string",
+                            "description": "The name of the catalog or standard the control belongs to",
+                            "example": "NIST 800-53 Rev. 5"
+                          },
+                          "control": {
+                            "type": "string",
+                            "description": "The label of the control or control requirement, as displayed in Paramify",
+                            "example": "AC-2a."
+                          }
+                        },
+                        "required": [
+                          "catalog",
+                          "control"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "The controls the solution capability is suggested to satisfy, independent of any project. Sorted by catalog, then control"
+                    },
+                    "projectMappings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "catalog": {
+                            "type": "string",
+                            "description": "The name of the catalog or standard the control belongs to",
+                            "example": "NIST 800-53 Rev. 5"
+                          },
+                          "control": {
+                            "type": "string",
+                            "description": "The label of the control or control requirement, as displayed in Paramify",
+                            "example": "AC-2a."
+                          },
+                          "projectId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "A uuid that uniquely identifies the project within Paramify",
+                            "example": "5b0d7c2e-8a41-4f3b-9e6d-2c1a7f4e9b03"
+                          },
+                          "controlImplementationId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "A uuid that uniquely identifies the control implementation within Paramify, matching the `id` returned by `/projects/{projectId}/control-implementations`",
+                            "example": "8e2f6a1d-3c7b-4d95-a0e4-6f9b2c1d7a58"
+                          }
+                        },
+                        "required": [
+                          "catalog",
+                          "control",
+                          "projectId",
+                          "controlImplementationId"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "The control implementations the solution capability is mapped to within projects in the workspace. Sorted by catalog, then control"
                     }
                   },
                   "required": [
@@ -8645,7 +10522,9 @@
                     "riskFamily",
                     "mainComponent",
                     "owner",
-                    "functions"
+                    "functions",
+                    "suggestedMappings",
+                    "projectMappings"
                   ],
                   "additionalProperties": false,
                   "description": "The updated solution capability object as it exists after the operation"
@@ -8684,7 +10563,7 @@
         ],
         "operationId": "getStacks",
         "summary": "Get all stacks",
-        "description": "Returns all stacks from your workspace.",
+        "description": "Returns all stacks from your workspace, sorted by name. Requires the `View Stacks` permission.",
         "parameters": [],
         "responses": {
           "200": {
@@ -8701,16 +10580,51 @@
                         "format": "uuid",
                         "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                         "description": "Stack ID.",
-                        "example": "123e4567-e89b-12d3-a456-426614174000"
+                        "examples": [
+                          "123e4567-e89b-12d3-a456-426614174000"
+                        ]
                       },
                       "name": {
                         "type": "string",
-                        "description": "Stack name."
+                        "description": "Stack name. Unique within the workspace.",
+                        "examples": [
+                          "Production"
+                        ]
+                      },
+                      "shortName": {
+                        "description": "Stack short name, or null when none is set.",
+                        "examples": [
+                          "Prod"
+                        ],
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "acronym": {
+                        "description": "Stack acronym, or null when none is set.",
+                        "examples": [
+                          "PRD"
+                        ],
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "description": {
+                        "type": "string",
+                        "description": "Stack description as plain text. Mentions are shown as display names. Empty when none is set.",
+                        "examples": [
+                          "Customer-facing production environment."
+                        ]
                       }
                     },
                     "required": [
                       "id",
-                      "name"
+                      "name",
+                      "shortName",
+                      "acronym",
+                      "description"
                     ],
                     "additionalProperties": false
                   }
@@ -8745,6 +10659,115 @@
             "$ref": "#/components/responses/NotImplemented"
           }
         }
+      },
+      "post": {
+        "tags": [
+          "Stacks"
+        ],
+        "operationId": "postStack",
+        "summary": "Create a stack",
+        "description": "Creates a stack in your workspace and returns it. Only `name` is required, and it must be unique within the workspace. A name already in use returns 409; use `GET /stacks` to find the existing stack before retrying. `description` defaults to empty and is stored as plain text with no formatting or mentions. `shortName` and `acronym` start as null. Unknown fields are ignored. Requires the `Write Stacks` permission.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostStack"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "200 Ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "Stack ID.",
+                      "examples": [
+                        "123e4567-e89b-12d3-a456-426614174000"
+                      ]
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "Stack name. Unique within the workspace.",
+                      "examples": [
+                        "Production"
+                      ]
+                    },
+                    "shortName": {
+                      "description": "Stack short name, or null when none is set.",
+                      "examples": [
+                        "Prod"
+                      ],
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "acronym": {
+                      "description": "Stack acronym, or null when none is set.",
+                      "examples": [
+                        "PRD"
+                      ],
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "description": {
+                      "type": "string",
+                      "description": "Stack description as plain text. Mentions are shown as display names. Empty when none is set.",
+                      "examples": [
+                        "Customer-facing production environment."
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "shortName",
+                    "acronym",
+                    "description"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "links": {
+              "postStack": {
+                "$ref": "#/components/links/postStack"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          }
+        }
       }
     },
     "/stacks/{stackId}": {
@@ -8754,7 +10777,7 @@
         ],
         "operationId": "getStackById",
         "summary": "Get a stack by ID",
-        "description": "Retrieves a specific stack by its internal ID (UUID).",
+        "description": "Retrieves a specific stack by its internal ID (UUID). Requires the `View Stacks` permission.",
         "parameters": [
           {
             "in": "path",
@@ -8779,16 +10802,51 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                       "description": "Stack ID.",
-                      "example": "123e4567-e89b-12d3-a456-426614174000"
+                      "examples": [
+                        "123e4567-e89b-12d3-a456-426614174000"
+                      ]
                     },
                     "name": {
                       "type": "string",
-                      "description": "Stack name."
+                      "description": "Stack name. Unique within the workspace.",
+                      "examples": [
+                        "Production"
+                      ]
+                    },
+                    "shortName": {
+                      "description": "Stack short name, or null when none is set.",
+                      "examples": [
+                        "Prod"
+                      ],
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "acronym": {
+                      "description": "Stack acronym, or null when none is set.",
+                      "examples": [
+                        "PRD"
+                      ],
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "description": {
+                      "type": "string",
+                      "description": "Stack description as plain text. Mentions are shown as display names. Empty when none is set.",
+                      "examples": [
+                        "Customer-facing production environment."
+                      ]
                     }
                   },
                   "required": [
                     "id",
-                    "name"
+                    "name",
+                    "shortName",
+                    "acronym",
+                    "description"
                   ],
                   "additionalProperties": false
                 }
@@ -8797,6 +10855,297 @@
             "links": {
               "getStackById": {
                 "$ref": "#/components/links/getStackById"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          }
+        }
+      }
+    },
+    "/stacks/{stackId}/apply-risk-profiles": {
+      "post": {
+        "tags": [
+          "Stacks"
+        ],
+        "operationId": "applyRiskProfilesToStack",
+        "summary": "Apply Risk Profiles to a Stack",
+        "description": "Adds the Risk Solutions from each Risk Profile to the Stack, skipping any the Stack already has, and assigns the Stack owner and each Risk Solution's Responsible Role. Returns the IDs of the Risk Solutions created.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "stackId",
+            "schema": {
+              "$ref": "#/components/schemas/stackId"
+            },
+            "required": true,
+            "description": "An id that represents a stack within the Paramify application."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "riskProfileIds": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "description": "IDs of the Risk Profiles to apply. Each must be enabled for your Workspace.",
+                    "example": [
+                      "123e4567-e89b-12d3-a456-426614174000"
+                    ]
+                  }
+                },
+                "required": [
+                  "riskProfileIds"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "200 Ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "createdRiskSolutionIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "description": "IDs of the Risk Solutions created on the Stack. Risk Solutions already on the Stack are not recreated.",
+                      "example": [
+                        "123e4567-e89b-12d3-a456-426614174000"
+                      ]
+                    },
+                    "failedRiskProfileIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "description": "IDs of the Risk Profiles for which one or more Risk Solutions could not be created. Risk Solutions that were created for a failed Risk Profile are still listed in createdRiskSolutionIds.",
+                      "example": [
+                        "123e4567-e89b-12d3-a456-426614174000"
+                      ]
+                    },
+                    "riskSolutionIdsWithFailedResponsibleRoles": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "description": "IDs of created Risk Solutions whose Responsible Role could not be set.",
+                      "example": [
+                        "123e4567-e89b-12d3-a456-426614174000"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "createdRiskSolutionIds",
+                    "failedRiskProfileIds",
+                    "riskSolutionIdsWithFailedResponsibleRoles"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
+          }
+        }
+      }
+    },
+    "/stacks/{stackId}/apply-risk-solution-presets": {
+      "post": {
+        "tags": [
+          "Stacks"
+        ],
+        "operationId": "applyRiskSolutionPresetsToStack",
+        "summary": "Apply Risk Solution Presets to a Stack",
+        "description": "For each Risk Solution on the Stack that a Preset covers, sets the Implementing Element chosen by the Preset, adding that Element to the Workspace if needed, and creates the Solution Capabilities the Risk Solution requires. Returns the IDs of the records updated and created.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "stackId",
+            "schema": {
+              "$ref": "#/components/schemas/stackId"
+            },
+            "required": true,
+            "description": "An id that represents a stack within the Paramify application."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "riskSolutionPresetIds": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "description": "IDs of the Risk Solution Presets to apply. Each must be enabled for your Workspace.",
+                    "example": [
+                      "123e4567-e89b-12d3-a456-426614174000"
+                    ]
+                  }
+                },
+                "required": [
+                  "riskSolutionPresetIds"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "200 Ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "updatedRiskSolutionIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "description": "IDs of the Risk Solutions on the Stack whose Implementing Element was set by a Preset.",
+                      "example": [
+                        "123e4567-e89b-12d3-a456-426614174000"
+                      ]
+                    },
+                    "createdSolutionCapabilityIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "description": "IDs of the Solution Capabilities created for the updated Risk Solutions.",
+                      "example": [
+                        "123e4567-e89b-12d3-a456-426614174000"
+                      ]
+                    },
+                    "riskSolutionIdsWithFailedSolutionCapabilities": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "description": "IDs of updated Risk Solutions whose Solution Capabilities could not be created.",
+                      "example": [
+                        "123e4567-e89b-12d3-a456-426614174000"
+                      ]
+                    },
+                    "solutionCapabilityIdsWithFailedContentSync": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "description": "IDs of created Solution Capabilities whose content could not be synced.",
+                      "example": [
+                        "123e4567-e89b-12d3-a456-426614174000"
+                      ]
+                    },
+                    "elementIdsWithFailedDependencies": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "description": "Element IDs of Implementing Elements added from Account Templates whose dependencies could not be fully resolved.",
+                      "example": [
+                        "123e4567-e89b-12d3-a456-426614174000"
+                      ]
+                    },
+                    "failedRiskSolutionPresetIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "description": "IDs of the Risk Solution Presets for which one or more Risk Solutions could not be updated. Records created for a failed Preset before it failed are still listed above.",
+                      "example": [
+                        "123e4567-e89b-12d3-a456-426614174000"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "updatedRiskSolutionIds",
+                    "createdSolutionCapabilityIds",
+                    "riskSolutionIdsWithFailedSolutionCapabilities",
+                    "solutionCapabilityIdsWithFailedContentSync",
+                    "elementIdsWithFailedDependencies",
+                    "failedRiskSolutionPresetIds"
+                  ],
+                  "additionalProperties": false
+                }
               }
             }
           },
@@ -11164,6 +13513,7 @@
                 "CATALOG",
                 "FILE_INTAKE_PRESET",
                 "EXCUSE_PRESET",
+                "ACCOUNT_EXCUSE_PRESET",
                 "MASTER_DATA_PUBLISHING",
                 "CHANNEL",
                 "AI_SKILL",
@@ -11187,7 +13537,10 @@
                 "REPORTABLE_INCIDENT",
                 "DOCUMENT_ROBOT_FILE_REVISION",
                 "CHANGE_REQUEST",
-                "PIPELINE"
+                "PIPELINE",
+                "SCIM_CONNECTION",
+                "SCIM_GROUP",
+                "SCIM_GROUP_MAPPING"
               ]
             },
             "description": "Filter by the type of entity the activity targeted."
@@ -11313,6 +13666,13 @@
         "format": "uuid",
         "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
         "description": "An id that represents a project within the Paramify application.",
+        "example": "123e4567-e89b-12d3-a456-426614174000"
+      },
+      "controlImplementationId": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+        "description": "An id that represents a control implementation within a project.",
         "example": "123e4567-e89b-12d3-a456-426614174000"
       },
       "id": {
@@ -11831,6 +14191,90 @@
         "description": "An id that represents a audit assessment within the Paramify application.",
         "example": "a033d3c7-4b0a-4404-9131-99745694c1da"
       },
+      "riskSolutionId": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+        "description": "The ID that represents a risk solution within the Paramify application.",
+        "example": "b1e9a2c4-6f3d-4a17-9c58-2d0e7b4f81aa"
+      },
+      "PatchRiskSolution": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "description": "The new name of the risk solution. Cannot be empty or null",
+            "example": "Multi-Factor Authentication",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "implementationStatus": {
+            "description": "The new implementation status of the risk solution, shown as Solution Status in the app. Cannot be null. Cannot be changed on a risk solution that inherits its implementation",
+            "example": "IMPLEMENTED",
+            "type": "string",
+            "enum": [
+              "NOT_SET",
+              "IMPLEMENTED",
+              "PARTIALLY_IMPLEMENTED",
+              "PLANNED",
+              "ALTERNATIVE_IMPLEMENTATION",
+              "NOT_APPLICABLE",
+              "NOT_IMPLEMENTED"
+            ]
+          },
+          "adoptionStatus": {
+            "description": "The new adoption status of the risk solution. Cannot be null",
+            "example": "IMPLEMENTED",
+            "type": "string",
+            "enum": [
+              "NOT_SET",
+              "IMPLEMENTED",
+              "PARTIALLY_IMPLEMENTED",
+              "PLANNED",
+              "ALTERNATIVE_IMPLEMENTATION",
+              "NOT_APPLICABLE",
+              "NOT_IMPLEMENTED"
+            ]
+          },
+          "owner": {
+            "description": "The user or team to make the owner of the risk solution, or null to remove the owner",
+            "example": {
+              "type": "USER",
+              "id": "4a7c9e1f-2b3d-4f5a-8c6e-0d1f2a3b4c5d"
+            },
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "USER",
+                      "TEAM"
+                    ],
+                    "description": "Whether the owner is a user or a team",
+                    "example": "USER"
+                  },
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "description": "The ID of a user or team in the workspace",
+                    "example": "4a7c9e1f-2b3d-4f5a-8c6e-0d1f2a3b4c5d"
+                  }
+                },
+                "required": [
+                  "type",
+                  "id"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
       "solutionCapabilityId": {
         "type": "string",
         "format": "uuid",
@@ -11986,6 +14430,39 @@
             }
           }
         }
+      },
+      "PostStack": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "description": "Stack name. Required, at most 255 characters, and unique within the workspace. Leading and trailing whitespace is trimmed.",
+            "examples": [
+              "Production"
+            ]
+          },
+          "description": {
+            "description": "Stack description as plain text. Defaults to empty.",
+            "examples": [
+              "Customer-facing production environment."
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "examples": [
+          {
+            "name": "Production",
+            "description": "Customer-facing production environment."
+          }
+        ]
       },
       "stackId": {
         "type": "string",
@@ -13597,7 +16074,7 @@
             "example": "IN_PROGRESS"
           },
           "evaluationDate": {
-            "description": "The evaluation date for the issue.",
+            "description": "The evaluation date for the issue. Null until likely exploitable vulnerability, internet-reachable vulnerability, and PAIN rating are all set.",
             "example": "2022-01-01T00:00:00.000Z",
             "type": [
               "string",
@@ -14758,6 +17235,7 @@
                   "DAILY",
                   "EVERY_THREE_DAYS",
                   "WEEKLY",
+                  "BIWEEKLY",
                   "MONTHLY",
                   "QUARTERLY",
                   "BIANNUALLY",
@@ -16383,6 +18861,7 @@
                   "CATALOG",
                   "FILE_INTAKE_PRESET",
                   "EXCUSE_PRESET",
+                  "ACCOUNT_EXCUSE_PRESET",
                   "MASTER_DATA_PUBLISHING",
                   "CHANNEL",
                   "AI_SKILL",
@@ -16406,7 +18885,10 @@
                   "REPORTABLE_INCIDENT",
                   "DOCUMENT_ROBOT_FILE_REVISION",
                   "CHANGE_REQUEST",
-                  "PIPELINE"
+                  "PIPELINE",
+                  "SCIM_CONNECTION",
+                  "SCIM_GROUP",
+                  "SCIM_GROUP_MAPPING"
                 ],
                 "description": "The type of entity the activity targeted.",
                 "example": "ISSUE"
@@ -16998,6 +19480,20 @@
           "auditAssessmentId": "$response.body#/id"
         }
       },
+      "getRiskSolutions": {
+        "operationId": "getRiskSolutions",
+        "description": "The `id` value of the risk solution(s) returned can be used as the `riskSolutionId` parameter on `/risk-solutions/{riskSolutionId}`.",
+        "parameters": {
+          "riskSolutionId": "$response.body#/riskSolutions/0/id"
+        }
+      },
+      "getRiskSolutionById": {
+        "operationId": "getRiskSolutionById",
+        "description": "The `id` returned is the same `riskSolutionId` path parameter.",
+        "parameters": {
+          "riskSolutionId": "$response.body#/id"
+        }
+      },
       "getSolutionCapabilities": {
         "operationId": "getSolutionCapabilities",
         "description": "The `id` value of the solution capability(s) returned can be used as the `solutionCapabilityId` parameter in solution capability-related routes.",
@@ -17017,6 +19513,13 @@
         "description": "The `id` from any item in the array can be used as `stackId` on `/stacks/{stackId}`.",
         "parameters": {
           "stackId": "$response.body#/0/id"
+        }
+      },
+      "postStack": {
+        "operationId": "postStack",
+        "description": "The `id` returned can be used as `stackId` on `/stacks/{stackId}`.",
+        "parameters": {
+          "stackId": "$response.body#/id"
         }
       },
       "getStackById": {
