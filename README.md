@@ -59,6 +59,12 @@ The Paramify REST API uses Bearer token authentication. You'll need:
 
 The base API URL will automatically be set based on your environment selection. You can also manually edit the URL if needed.
 
+For security, the server only sends requests (and your token) to `https://` URLs on app.paramify.com, demo.paramify.com, or stage.paramify.com. To use another Paramify deployment, start the server with its host listed in `PARAMIFY_EXTRA_HOSTS` (comma-separated), for example:
+
+```
+PARAMIFY_EXTRA_HOSTS=paramify.example.com python3 server.py
+```
+
 To create a Paramify API Key, see the [Create a Paramify API Key](https://support.paramify.com/hc/en-us/articles/43292803890451-Create-a-Paramify-API-Key) guide.
 
 
