@@ -1,5 +1,7 @@
 from flask import Flask, request, jsonify, send_from_directory, session, redirect, url_for
 import os
+import re
+from urllib.parse import parse_qsl, quote, unquote, urlsplit, urlunsplit
 import requests
 from flask_session import Session
 
@@ -14,6 +16,87 @@ Session(app)
 
 # Path to the 'public' folder where static assets are stored
 PUBLIC_FOLDER = 'public'
+
+# The server sends requests (with the user's API token) only to these Paramify hosts, over HTTPS.
+# To use another Paramify deployment, list its host(s) in PARAMIFY_EXTRA_HOSTS, comma-separated.
+DEFAULT_PARAMIFY_HOSTS = ('app.paramify.com', 'demo.paramify.com', 'stage.paramify.com')
+ALLOWED_API_HOSTS = frozenset(
+    host.strip().lower()
+    for host in (*DEFAULT_PARAMIFY_HOSTS, *os.environ.get('PARAMIFY_EXTRA_HOSTS', '').split(','))
+    if host.strip()
+)
+
+# One URL path segment: unreserved characters plus percent-escapes (what encodeURIComponent produces).
+_SEGMENT_RE = re.compile(r"[A-Za-z0-9._~!*'()%-]+")
+# Characters allowed in a query string the UI sends, e.g. "projectId=<uuid>".
+_QUERY_RE = re.compile(r"[A-Za-z0-9._~!*'()%=&+-]*")
+
+
+class UnsafeURLError(ValueError):
+    """A URL or endpoint that could send the request somewhere other than the Paramify API."""
+
+
+def _safe_segment(segment):
+    # Reject anything that is (or decodes to) a traversal or a separator.
+    if not _SEGMENT_RE.fullmatch(segment):
+        raise UnsafeURLError('invalid path segment')
+    decoded = unquote(segment)
+    if decoded in ('.', '..') or any(c in decoded for c in '/\\?#@') or any(ord(c) < 0x20 for c in decoded):
+        raise UnsafeURLError('invalid path segment')
+    return segment
+
+
+def normalize_api_url(raw_url):
+    """Return the canonical base API URL (https://<allowed host>/<path>) or raise UnsafeURLError."""
+    if not isinstance(raw_url, str):
+        raise UnsafeURLError('API URL must be a string')
+    parts = urlsplit(raw_url.strip())
+    if parts.scheme != 'https':
+        raise UnsafeURLError('API URL must use https')
+    if parts.username is not None or parts.password is not None:
+        raise UnsafeURLError('API URL must not contain credentials')
+    host = (parts.hostname or '').lower()
+    if host not in ALLOWED_API_HOSTS:
+        raise UnsafeURLError('host is not an allowed Paramify host (see PARAMIFY_EXTRA_HOSTS)')
+    if parts.port not in (None, 443):
+        raise UnsafeURLError('API URL must not set a port')
+    if parts.query or parts.fragment:
+        raise UnsafeURLError('API URL must not have a query or fragment')
+    path = parts.path.rstrip('/')
+    if path:
+        if not path.startswith('/'):
+            raise UnsafeURLError('invalid API URL path')
+        for segment in path[1:].split('/'):
+            _safe_segment(segment)
+    # Rebuild from the validated pieces only.
+    return urlunsplit(('https', host, path, '', ''))
+
+
+def build_api_request(api_url, endpoint):
+    """Return (url, params) for an endpoint path under api_url, or raise UnsafeURLError.
+
+    The endpoint is a path relative to the API base, e.g. "/projects/<id>" or "/issues?projectId=<id>".
+    """
+    base = normalize_api_url(api_url)
+    if not isinstance(endpoint, str) or not endpoint.startswith('/') or endpoint.startswith('//'):
+        raise UnsafeURLError('endpoint must be a path starting with "/"')
+    if '#' in endpoint or '\\' in endpoint or any(ord(c) < 0x20 or ord(c) == 0x7f for c in endpoint):
+        raise UnsafeURLError('invalid characters in endpoint')
+    path, _, query = endpoint.partition('?')
+    segments = path[1:].split('/')
+    if not all(segments):
+        raise UnsafeURLError('endpoint has an empty path segment')
+    safe_path = '/'.join(quote(unquote(_safe_segment(s)), safe="-._~!*'()") for s in segments)
+    if not _QUERY_RE.fullmatch(query):
+        raise UnsafeURLError('invalid characters in endpoint query')
+    params = parse_qsl(query, keep_blank_values=True)
+
+    url = f'{base}/{safe_path}'
+    # Belt and braces: the final URL must still point at the validated host and base path.
+    final, base_parts = urlsplit(url), urlsplit(base)
+    if (final.scheme, final.netloc) != (base_parts.scheme, base_parts.netloc) or not final.path.startswith(base_parts.path + '/'):
+        raise UnsafeURLError('endpoint escapes the API base URL')
+    return url, params
 
 # Root URL to serve the HTML file directly from the public folder
 @app.route('/')
@@ -35,8 +118,14 @@ def login():
     session['apiToken'] = ""
 
     # Get the user supplied inputs
-    api_url = request.json.get('apiURL', '')
-    api_token = request.json.get('apiToken', '')
+    body = request.get_json(silent=True) or {}
+    api_token = body.get('apiToken', '')
+    try:
+        # Only ever call an allowed Paramify host (blocks SSRF via a user-supplied URL).
+        api_url = normalize_api_url(body.get('apiURL', ''))
+    except UnsafeURLError as error:
+        print(f"Rejected API URL: {error}")
+        return jsonify({'error': 'Invalid API URL'}), 400
 
     try:
         # Per OpenAPI spec, Paramify supports HTTP bearer auth and a deprecated apiKey scheme
@@ -75,9 +164,16 @@ def execute():
     if not session.get('isAuthenticated', False):
         return jsonify({'error': 'Not authenticated. Please login first.'}), 401
     
-    endpoint = request.json.get('endpoint', '')
+    endpoint = (request.get_json(silent=True) or {}).get('endpoint', '')
     api_url = session.get('apiURL', '')
     api_token = session.get('apiToken', '')
+
+    try:
+        # Keep the request on the logged-in Paramify host and API base path (blocks SSRF via the endpoint).
+        url, params = build_api_request(api_url, endpoint)
+    except UnsafeURLError as error:
+        print(f"Rejected endpoint {endpoint!r}: {error}")
+        return jsonify({'error': 'Invalid endpoint.'}), 400
 
     try:
         auth_headers = {
@@ -87,7 +183,8 @@ def execute():
         # Make a request to the API endpoint
         # Paramify API uses Bearer token authentication
         response = requests.get(
-            f'{api_url}{endpoint}',
+            url,
+            params=params,
             headers=auth_headers
         )
         
