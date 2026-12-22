@@ -125,7 +125,7 @@ def login():
         api_url = normalize_api_url(body.get('apiURL', ''))
     except UnsafeURLError as error:
         print(f"Rejected API URL: {error}")
-        return jsonify({'error': f'Invalid API URL: {error}'}), 400
+        return jsonify({'error': 'Invalid API URL'}), 400
 
     try:
         # Per OpenAPI spec, Paramify supports HTTP bearer auth and a deprecated apiKey scheme
