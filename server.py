@@ -173,7 +173,7 @@ def execute():
         url, params = build_api_request(api_url, endpoint)
     except UnsafeURLError as error:
         print(f"Rejected endpoint {endpoint!r}: {error}")
-        return jsonify({'error': f'Invalid endpoint: {error}'}), 400
+        return jsonify({'error': 'Invalid endpoint.'}), 400
 
     try:
         auth_headers = {
