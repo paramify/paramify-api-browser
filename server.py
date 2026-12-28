@@ -128,12 +128,8 @@ def login():
         return jsonify({'error': 'Invalid API URL'}), 400
 
     try:
-        # Per OpenAPI spec, Paramify supports HTTP bearer auth and a deprecated apiKey scheme
-        # that uses a header literally named "Bearer". Some environments/keys may still require it.
-        auth_headers = {
-            'Authorization': f'Bearer {api_token}',
-            'Bearer': api_token,
-        }
+        # Send the token only in the standard Authorization header.
+        auth_headers = {'Authorization': f'Bearer {api_token}'}
         # Make a request to the API to validate the URL and token
         # Paramify API uses Bearer token authentication
         response = requests.get(
@@ -176,10 +172,7 @@ def execute():
         return jsonify({'error': 'Invalid endpoint.'}), 400
 
     try:
-        auth_headers = {
-            'Authorization': f'Bearer {api_token}',
-            'Bearer': api_token,
-        }
+        auth_headers = {'Authorization': f'Bearer {api_token}'}
         # Make a request to the API endpoint
         # Paramify API uses Bearer token authentication
         response = requests.get(
