@@ -14,7 +14,7 @@
   <header>
     <h1>Paramify API Browser</h1>
     <div style="margin-top: 6px; font-size: 14px; color: #555;">
-      <span><strong>API Version:</strong> 0.20.0</span>
+      <span><strong>API Version:</strong> 0.21.0</span>
       <span style="margin: 0 8px;">|</span>
       <a href="https://app.paramify.com/api/documentation/" target="_blank" rel="noopener noreferrer">API Docs</a>
     </div>
@@ -153,6 +153,16 @@
         </details>
 
         <details class="endpoint-group">
+          <summary>Community Elements</summary>
+          <button class="api-button" data-endpoint="/community-elements">Community Elements</button>
+          <div style="margin-bottom: 10px;">
+            <label for="communityElementId" class="id-label">Community Element ID:</label>
+            <input type="text" id="communityElementId" name="communityElementId" placeholder="Enter community element UUID" class="id-input">
+          </div>
+          <button class="api-button community-element-endpoint" data-endpoint-template="/community-elements/{communityElementId}" data-requires-community-element="true">Get Community Element by ID</button>
+        </details>
+
+        <details class="endpoint-group">
           <summary>Issues</summary>
           <button class="api-button" data-endpoint="/issues/oscal">Issues OSCAL</button>
           <div style="margin-bottom: 10px;">
@@ -256,6 +266,47 @@
             <input type="text" id="pipelineJobId" name="pipelineJobId" placeholder="Enter pipeline job UUID" class="id-input">
           </div>
           <button class="api-button pipeline-job-endpoint" data-endpoint-template="/pipeline-jobs/{pipelineJobId}" data-requires-pipeline-job="true">Get Pipeline Job by ID</button>
+        </details>
+
+        <details class="endpoint-group">
+          <summary>Reviews</summary>
+          <div style="margin-bottom: 10px;">
+            <label for="resourceType" class="id-label">Resource Type:</label>
+            <select id="resourceType" name="resourceType" class="id-input">
+              <option value="">Select a resource type...</option>
+              <option value="SOLUTION_CAPABILITY">SOLUTION_CAPABILITY</option>
+              <option value="VALIDATOR">VALIDATOR</option>
+              <option value="EVIDENCE">EVIDENCE</option>
+              <option value="RISK_SOLUTION">RISK_SOLUTION</option>
+              <option value="CONTROL_IMPLEMENTATION">CONTROL_IMPLEMENTATION</option>
+            </select>
+            <label for="resourceId" class="id-label">Resource ID:</label>
+            <input type="text" id="resourceId" name="resourceId" placeholder="Enter resource UUID" class="id-input">
+          </div>
+          <button class="api-button review-endpoint" data-endpoint-template="/review-notes?resourceType={resourceType}&amp;resourceId={resourceId}" data-requires-review-resource="true">Review Notes</button>
+          <button class="api-button review-endpoint" data-endpoint-template="/reviewers?resourceType={resourceType}&amp;resourceId={resourceId}" data-requires-review-resource="true">Reviewers</button>
+        </details>
+
+        <details class="endpoint-group">
+          <summary>Trust Center</summary>
+          <div style="margin-bottom: 10px;">
+            <label for="programId" class="id-label">Program ID:</label>
+            <input type="text" id="programId" name="programId" placeholder="Enter program (project) UUID" class="id-input">
+            <label for="deliverableType" class="id-label">Deliverable Type:</label>
+            <select id="deliverableType" name="deliverableType" class="id-input">
+              <option value="">Select a deliverable type...</option>
+              <option value="oscal">oscal</option>
+              <option value="cpo">cpo</option>
+              <option value="ocr">ocr</option>
+              <option value="avi">avi</option>
+              <option value="ver">ver</option>
+              <option value="vdr">vdr</option>
+              <option value="ksi-automation-coverage-report">ksi-automation-coverage-report</option>
+              <option value="sdr">sdr</option>
+              <option value="mini-sdr">mini-sdr</option>
+            </select>
+          </div>
+          <button class="api-button trust-center-endpoint" data-endpoint-template="/trust-center/deliverables/{programId}/{deliverableType}" data-requires-trust-center-deliverable="true">Get Deliverable</button>
         </details>
 
         <details class="endpoint-group">
