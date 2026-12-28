@@ -98,6 +98,16 @@ function humanizePlaceholder(name) {
   return { words, article };
 }
 
+// Show the endpoint as a heading. textContent keeps it as plain text, never HTML.
+function showApiName(text, isError) {
+  const heading = document.createElement('h2');
+  heading.textContent = text;
+  if (isError) {
+    heading.style.color = 'red';
+  }
+  document.getElementById('apiName').replaceChildren(heading);
+}
+
 apiButtons.forEach(button => {
   button.addEventListener('click', () => {
     let endpoint = button.getAttribute('data-endpoint');
@@ -134,12 +144,12 @@ apiButtons.forEach(button => {
           // Display error response
           outputSection.innerHTML = '';
           $(outputSection).jsonViewer(data, {collapsed: false});
-          document.getElementById('apiName').innerHTML = '<h2 style="color: red;">' + endpoint + ' (Error ' + response.status + ')</h2>';
+          showApiName(endpoint + ' (Error ' + response.status + ')', true);
         } else {
           // Display successful response
           outputSection.innerHTML = '';
           $(outputSection).jsonViewer(data, {collapsed: false});
-          document.getElementById('apiName').innerHTML = '<h2>' + endpoint + '</h2>';
+          showApiName(endpoint, false);
         }
       });
     })
@@ -147,7 +157,7 @@ apiButtons.forEach(button => {
         console.error('Error fetching JSON data:', error);
         outputSection.innerHTML = '';
         outputSection.textContent = 'Error executing API call: ' + error.message;
-        document.getElementById('apiName').innerHTML = '<h2 style="color: red;">' + endpoint + ' (Error)</h2>';
+        showApiName(endpoint + ' (Error)', true);
     });
   });
 });
