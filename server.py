@@ -215,4 +215,5 @@ def serve_public_files(filename):
     return send_from_directory(PUBLIC_FOLDER, filename)
 
 if __name__ == '__main__':
-    app.run(port=3000, debug=True)
+    # Debug mode is off by default: it exposes the Werkzeug debugger. Set FLASK_DEBUG=1 for local development.
+    app.run(port=3000)
